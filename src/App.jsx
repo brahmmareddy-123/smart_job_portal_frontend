@@ -1,4 +1,17 @@
 import { useEffect, useState } from "react";
+import axios from "axios";
+import {
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  Legend,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid
+} from "recharts";
 
 function App() {
 
@@ -13,14 +26,40 @@ function App() {
 
   const [jobs, setJobs] = useState([]);
   const [applications, setApplications] = useState([]);
+  const isAdmin =
+  localStorage.getItem("is_admin") === "true";
+ const loggedInUser =
+  localStorage.getItem("username");
   const [allApplications, setAllApplications] = useState([]);
   const [stats, setStats] = useState({});
   const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] =
+  useState("");
   const [title, setTitle] = useState("");
   const [company, setCompany] = useState("");
+  const [logo, setLogo] = useState(null);
   const [location, setLocation] = useState("");
   const [description, setDescription] = useState("");
+  const [editingJobId, setEditingJobId] = useState(null);
+  const [profile, setProfile] = useState({});
+  const [category, setCategory] = useState("");
+  const [jobAnalytics, setJobAnalytics] = useState([]);
+  const [interviews, setInterviews] = useState([]);
 
+  const chartData = [
+  {
+    name: "Accepted",
+    value: stats.accepted || 0,
+  },
+  {
+    name: "Rejected",
+    value: stats.rejected || 0,
+  },
+  {
+    name: "Pending",
+    value: stats.pending || 0,
+  },
+];
   // ================= LOGIN =================
 
   const login = async () => {
@@ -57,6 +96,16 @@ function App() {
         "token",
         data.access_token
       );
+
+      localStorage.setItem(
+        "is_admin",
+        data.is_admin
+     );
+
+      localStorage.setItem(
+         "username",
+        data.username
+   );
 
       setToken(data.access_token);
 
@@ -286,48 +335,19 @@ const updateStatus = async (
   };
 
 // ================= EDIT JOB =================
-const editJob = async (job) => {
+const editJob = (job) => {
 
-  const newTitle = prompt(
-    "Enter new title",
-    job.title
-  );
+  setEditingJobId(job.id);
 
-  if (!newTitle) return;
+  setTitle(job.title);
 
-  try {
+  setCompany(job.company);
 
-    const response = await fetch(
-      `http://127.0.0.1:8000/jobs/${job.id}`,
-      {
-        method: "PUT",
+  setLocation(job.location);
 
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+  setDescription(job.description);
 
-        body: JSON.stringify({
-          title: newTitle,
-          company: job.company,
-          location: job.location,
-          description: job.description,
-        }),
-      }
-    );
-
-    const data = await response.json();
-
-    alert(data.message);
-
-    fetchJobs();
-
-  } catch (error) {
-
-    console.log(error);
-
-    alert("Update failed");
-  }
+  setCategory(job.category);
 };
 // ================= DELETE JOB =================
   const deleteJob = async (jobId) => {
@@ -357,6 +377,59 @@ const editJob = async (job) => {
     alert("Delete failed");
   }
 };
+
+//================== UPDATE JOB =================
+const updateJob = async () => {
+
+  try {
+
+    const formData = new FormData();
+
+    formData.append("title", title);
+    formData.append("company", company);
+    formData.append("location", location);
+    formData.append("description", description);
+    formData.append("category", category);
+
+    if (logo) {
+      formData.append("logo", logo);
+    }
+
+    const response = await fetch(
+      `http://127.0.0.1:8000/jobs/${editingJobId}`,
+      {
+        method: "PUT",
+
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+
+        body: formData,
+      }
+    );
+
+    const data = await response.json();
+
+    alert(data.message);
+
+    fetchJobs();
+
+    setEditingJobId(null);
+
+    setTitle("");
+    setCompany("");
+    setLocation("");
+    setDescription("");
+    setCategory("");
+    setLogo(null);
+
+  } catch (error) {
+
+    console.log(error);
+
+    alert("Update failed");
+  }
+};
 // ================= FETCH STATS =================
 const fetchStats = async () => {
 
@@ -375,27 +448,72 @@ const fetchStats = async () => {
     console.log(error);
   }
 };
+// ================= FETCH JOB ANALYTICS =================
+const fetchJobAnalytics = async () => {
+
+  try {
+
+    const response = await fetch(
+      "http://127.0.0.1:8000/jobs/job-analytics"
+    );
+
+    const data = await response.json();
+
+    setJobAnalytics(data);
+
+  } catch (error) {
+
+    console.log(error);
+
+  }
+};
+// ================= FETCH PROFILE =================
+
+const fetchProfile = async () => {
+
+  try {
+
+    const response = await fetch(
+      "http://127.0.0.1:8000/auth/profile",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    const data = await response.json();
+
+    setProfile(data);
+
+  } catch (error) {
+
+    console.log(error);
+
+  }
+};
   // ================= USE EFFECT =================
   const addJob = async () => {
 
   try {
 
+    const formData = new FormData();
+
+    formData.append("title", title);
+    formData.append("company", company);
+    formData.append("location", location);
+    formData.append("description", description);
+    formData.append("category", category);
+    formData.append("logo", logo);
+
     const response = await fetch(
       "http://127.0.0.1:8000/jobs/create",
       {
         method: "POST",
-
         headers: {
-          "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-
-        body: JSON.stringify({
-          title,
-          company,
-          location,
-          description,
-        }),
+        body: formData,
       }
     );
 
@@ -409,6 +527,8 @@ const fetchStats = async () => {
     setCompany("");
     setLocation("");
     setDescription("");
+    setCategory("");
+    setLogo(null);
 
   } catch (error) {
 
@@ -420,24 +540,54 @@ const fetchStats = async () => {
  useEffect(() => {
 
   fetchJobs();
-
   fetchStats();
+  fetchJobAnalytics();
 
   if (token) {
+    fetchProfile();
     fetchApplications();
-    fetchAllApplications();
+    fetchInterviews(); // both admin and user
   }
 
 }, [token]);
 
+
+useEffect(() => {
+
+  if (token && isAdmin) {
+    fetchAllApplications();
+  }
+
+}, [token, isAdmin]);
+
+ // ================= FETCH INTERVIEWS =================
+ const fetchInterviews = async () => {
+  try {
+
+    const endpoint = isAdmin
+      ? "http://127.0.0.1:8000/interviews/all"
+      : "http://127.0.0.1:8000/interviews/my-interviews";
+
+    const res = await axios.get(endpoint, {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    });
+
+    setInterviews(res.data);
+
+  } catch (err) {
+    console.log(err);
+  }
+};
   // ================= LOGIN PAGE =================
 
   if (!token) {
 
     return (
-
+      
       <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-
+      
         <div className="bg-white p-10 rounded-2xl shadow-lg w-[400px]">
 
           <h1 className="text-3xl font-bold text-center mb-8">
@@ -515,54 +665,168 @@ const fetchStats = async () => {
     );
   }
 
+  //========Interview Scheduling Functionality========//
+  const scheduleInterview = async (applicationId) => {
+
+  const interview_date = prompt(
+    "Interview Date (YYYY-MM-DD)"
+  );
+
+  const interview_time = prompt(
+    "Interview Time"
+  );
+
+  const meeting_link = prompt(
+    "Meeting Link"
+  );
+
+  try {
+
+    await axios.post(
+      "http://127.0.0.1:8000/interviews/schedule",
+      {
+        application_id: applicationId,
+        interview_date,
+        interview_time,
+        meeting_link
+      },
+      {
+        headers: {
+          Authorization:
+            `Bearer ${token}`
+        }
+      }
+    );
+
+    alert("Interview Scheduled");
+
+  } catch (err) {
+
+    alert("Failed");
+
+  }
+};
+
   // ================= DASHBOARD =================
 
   return (
 
-    <div className="min-h-screen bg-gray-100 p-8">
-
+<div className="min-h-screen bg-gradient-to-br from-slate-100 to-blue-50 p-8">
       <div className="flex justify-between items-center mb-8">
 
-        <h1 className="text-4xl font-bold">
-          Smart Job Portal 🚀
-        </h1>
+        <div>
+  <h1 className="text-4xl font-bold text-gray-800">
+    Smart Job Portal 🚀
+  </h1>
 
+  <p className="text-gray-500 mt-1">
+    Welcome back, {loggedInUser}
+  </p>
+
+  <p className="text-sm text-gray-400">
+    {isAdmin ? "Administrator Panel" : "Job Seeker Dashboard"}
+  </p>
+</div>
         <button
-          onClick={logout}
-          className="bg-red-500 text-white px-5 py-2 rounded-lg"
-        >
-          Logout
-        </button>
-    <div className="grid grid-cols-3 gap-6 mb-8">
-
-  <div className="bg-white p-6 rounded-2xl shadow-md text-center">
-    <h2 className="text-3xl font-bold">
-      {stats.total_jobs || 0}
-    </h2>
-    <p>Total Jobs</p>
-  </div>
-
-  <div className="bg-white p-6 rounded-2xl shadow-md text-center">
-    <h2 className="text-3xl font-bold">
-      {stats.total_applications || 0}
-    </h2>
-    <p>Total Applications</p>
-  </div>
-
-  <div className="bg-white p-6 rounded-2xl shadow-md text-center">
-    <h2 className="text-3xl font-bold">
-      {stats.total_users || 0}
-    </h2>
-    <p>Total Users</p>
-  </div>
+  onClick={logout}
+className="bg-red-500 hover:bg-red-600 text-white px-5 py-2 rounded-lg transition duration-300 shadow-md">
+  Logout
+</button>
 
 </div>
 
-      </div>
-      <div className="bg-white p-6 rounded-2xl shadow-md mb-8">
+<div className="bg-white p-6 rounded-2xl shadow-md mb-8">
 
-  <h2 className="text-2xl font-bold mb-4">
-    Add New Job
+  <div className="flex items-center gap-5">
+
+    <div className="w-20 h-20 rounded-full bg-blue-500 text-white flex items-center justify-center text-3xl font-bold">
+
+      {profile.username
+        ? profile.username[0].toUpperCase()
+        : "U"}
+
+    </div>
+
+    <div>
+
+      <h2 className="text-2xl font-bold">
+        {profile.username}
+      </h2>
+
+      <p className="text-gray-600">
+        {profile.email}
+      </p>
+
+      <p className="text-gray-700 mt-2">
+        Applications Submitted:
+        <b> {profile.total_applications || 0}</b>
+      </p>
+
+      <span
+        className={
+          profile.is_admin
+            ? "bg-red-100 text-red-600 px-3 py-1 rounded-full text-sm"
+            : "bg-green-100 text-green-600 px-3 py-1 rounded-full text-sm"
+        }
+      >
+        {profile.is_admin ? "Admin" : "User"}
+      </span>
+
+    </div>
+
+  </div>
+
+</div>
+<div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-6 mb-8">
+  <h2 className="text-4xl font-bold text-blue-600">
+    {stats.total_jobs}
+  </h2>
+
+  <p className="text-gray-600 mt-2">
+    Total Jobs
+  </p>
+
+</div>
+
+<div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-6 mb-8">
+  <h2 className="text-4xl font-bold text-purple-600">
+    {stats.total_applications || 0}
+  </h2>
+
+  <p className="text-gray-600 mt-2">
+    Applications
+  </p>
+
+</div>
+
+
+<div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-6 mb-8">
+  <h2 className="text-4xl font-bold text-red-600">
+    {stats.rejected || 0}
+  </h2>
+
+  <p className="text-gray-600 mt-2">
+    Rejected
+  </p>
+
+</div>
+
+<div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-6 mb-8">
+  <h2 className="text-4xl font-bold text-yellow-500">
+    {stats.pending || 0}
+  </h2>
+
+  <p className="text-gray-600 mt-2">
+    Pending
+  </p>
+
+</div>
+
+      
+           {isAdmin && (
+          <div className="bg-white p-6 rounded-2xl shadow-md mb-8">
+           <h2 className="text-2xl font-bold mb-4">
+                  Add New Job
   </h2>
 
   <input
@@ -589,6 +853,44 @@ const fetchStats = async () => {
   className="border p-3 rounded-lg w-full mb-4"
 />
 
+<select
+  value={category}
+  onChange={(e) => setCategory(e.target.value)}
+  className="border p-3 rounded-lg w-full mb-4"
+>
+  <option value="">Select Category</option>
+
+  <option value="AI/ML">AI/ML</option>
+
+  <option value="Data Science">
+    Data Science
+  </option>
+
+  <option value="Web Development">
+    Web Development
+  </option>
+
+  <option value="Cyber Security">
+    Cyber Security
+  </option>
+
+  <option value="Cloud Computing">
+    Cloud Computing
+  </option>
+
+  <option value="Software Development">
+    Software Development
+  </option>
+
+</select>
+
+<input
+  type="file"
+  accept="image/*"
+  onChange={(e) => setLogo(e.target.files[0])}
+  className="border p-3 rounded-lg w-full mb-4"
+/>
+
 <textarea
   placeholder="Job Description"
   value={description}
@@ -596,15 +898,123 @@ const fetchStats = async () => {
   className="border p-3 rounded-lg w-full mb-4"
 />
 
-  <button
-  onClick={addJob}
+ <button
+  onClick={
+    editingJobId
+      ? updateJob
+      : addJob
+  }
   className="bg-green-600 text-white px-5 py-2 rounded-lg"
 >
-  Add Job
+  {editingJobId
+    ? "Update Job"
+    : "Add Job"}
 </button>
 
 </div>
+        )}
 
+{isAdmin && (
+  <>
+<div className="bg-white p-6 rounded-2xl shadow-md hover:shadow-2xl transition duration-300 mb-8">
+  <h2 className="text-2xl font-bold mb-4">
+    Application Analytics
+  </h2>
+
+  <div className="flex justify-center">
+
+    <PieChart width={500} height={300}>
+
+      <Pie
+        data={chartData}
+        dataKey="value"
+        nameKey="name"
+        outerRadius={100}
+        label
+      >
+        <Cell fill="#22c55e" />
+        <Cell fill="#ef4444" />
+        <Cell fill="#eab308" />
+      </Pie>
+
+      <Tooltip />
+      <Legend />
+
+    </PieChart>
+
+  </div>
+
+</div>
+<div className="bg-white p-6 rounded-2xl shadow-md hover:shadow-2xl transition duration-300 mb-8">
+
+  <h2 className="text-2xl font-bold mb-4">
+    Applications Per Job
+  </h2>
+
+  <div className="flex justify-center">
+
+    <BarChart
+      width={700}
+      height={350}
+      data={jobAnalytics}
+    >
+
+      <CartesianGrid strokeDasharray="3 3" />
+
+      <XAxis dataKey="job" />
+
+      <YAxis />
+
+      <Tooltip />
+
+      <Legend />
+
+      <Bar
+        dataKey="applications"
+        fill="#3b82f6"
+      />
+
+    </BarChart>
+
+  </div>
+
+</div>
+
+  </>
+)}
+
+<select
+  value={categoryFilter}
+  onChange={(e) =>
+    setCategoryFilter(e.target.value)
+  }
+  className="border p-3 rounded-lg w-full mb-4"
+>
+  <option value="">All Categories</option>
+
+  <option value="AI/ML">AI/ML</option>
+
+  <option value="Data Science">
+    Data Science
+  </option>
+
+  <option value="Web Development">
+    Web Development
+  </option>
+
+  <option value="Cyber Security">
+    Cyber Security
+  </option>
+
+  <option value="Cloud Computing">
+    Cloud Computing
+  </option>
+
+  <option value="Software Development">
+    Software Development
+  </option>
+
+</select>
       <h2 className="text-2xl font-bold mb-4">
         Available Jobs
       </h2>
@@ -613,10 +1023,9 @@ const fetchStats = async () => {
         placeholder="Search jobs..."
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        className="border p-3 rounded-lg w-full mb-6"
-/>
+className="border border-gray-300 p-3 rounded-xl w-full mb-6 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"/>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
         {jobs
   .filter((job) =>
@@ -624,53 +1033,89 @@ const fetchStats = async () => {
       .toLowerCase()
       .includes(search.toLowerCase())
   )
+  .filter(
+    (job) =>
+      categoryFilter === "" ||
+      job.category === categoryFilter
+  )
   .map((job) => (
 
           <div
-            key={job.id}
-            className="bg-white p-6 rounded-2xl shadow-md"
-          >
+  key={job.id}
+  className="bg-white p-6 rounded-2xl shadow-lg border border-gray-100 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300"
+>
+<div className="flex items-center gap-4 mb-4">
 
-            <h3 className="text-2xl font-bold mb-2">
-              {job.title}
-            </h3>
+  {job.logo && (
+    <img
+      src={`http://127.0.0.1:8000/uploads/${job.logo}`}
+      alt={job.company}
+      className="w-20 h-20 object-contain rounded-xl border p-2 bg-white"
+    />
+  )}
+
+  <div>
+    <h3 className="text-2xl font-bold text-gray-800">
+      {job.title}
+    </h3>
+
+    <p className="text-gray-500 font-medium">
+      {job.company}
+    </p>
+  </div>
+
+</div>
+
+           <div className="mb-3">
+
+  <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm">
+
+    📍 {job.location}
+
+  </span>
+
+</div>
 
             <p className="mb-2">
-              <b>Company:</b> {job.company}
-            </p>
+  🏷️ <b>Category:</b> {job.category}
+</p>
 
-            <p className="mb-2">
-              <b>Location:</b> {job.location}
-            </p>
+            <p className="mb-4 text-gray-600">
+  {job.description}
+</p>
 
-            <p className="mb-4">
-              <b>Description:</b> {job.description}
-            </p>
+<div className="flex flex-wrap gap-3 mt-4">
 
-            <button
-              onClick={() => applyJob(job.id)}
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg"
-            >
-              Apply
-            </button>
-            <button
-  onClick={() => deleteJob(job.id)}
-  className="bg-red-500 text-white px-4 py-2 rounded-lg ml-3"
->
-  Delete
-</button>
-<button
-  onClick={() => editJob(job)}
-  className="bg-yellow-500 text-white px-4 py-2 rounded-lg ml-3"
->
-  Edit
-</button>
+  <button
+    onClick={() => applyJob(job.id)}
+    className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg transition-all duration-300"
+  >
+    Apply
+  </button>
 
+  {isAdmin && (
+    <>
+      <button
+        onClick={() => editJob(job)}
+        className="bg-yellow-500 hover:bg-yellow-600 text-white px-5 py-2 rounded-lg transition-all duration-300"
+      >
+        Edit
+      </button>
 
-          </div>
-        ))}
+      <button
+        onClick={() => deleteJob(job.id)}
+        className="bg-red-500 hover:bg-red-600 text-white px-5 py-2 rounded-lg transition-all duration-300"
+      >
+        Delete
+      </button>
+    </>
+  )}
 
-      </div>
+</div>
+</div>
+))}
+
+</div>
 
       <h2 className="text-2xl font-bold mt-10 mb-4">
         My Applications
@@ -687,17 +1132,51 @@ const fetchStats = async () => {
           {applications.map((app) => (
 
             <div
-              key={app.application_id}
-              className="bg-white p-6 rounded-2xl shadow-md border-l-4 border-green-500"
-            >
+  key={app.application_id}
+  className="bg-white p-6 rounded-2xl shadow-md hover:shadow-xl hover:-translate-y-1 transition duration-300 border-l-4 border-green-500"
+>
 
-              <h3 className="text-2xl font-bold mb-2">
-                {app.job_title}
+<h3 className="text-2xl font-bold text-blue-700 mb-2">        
+          {app.job_title}
               </h3>
+              {app.recommended && (
+  <div className="mb-3">
+    <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full font-semibold">
+      ⭐ Recommended Candidate
+    </span>
+  </div>
+)}
 
-              <p className="mb-2">
-                <b>Company:</b> {app.company}
-              </p>
+              <p className="mb-2 text-gray-700">
+  🏢 <b>Company:</b> {app.company}
+</p>
+<p className="mb-2">
+  🎯 <b>ATS Score:</b>
+
+  <span
+    className={
+      app.ats_score >= 80
+        ? "text-green-600 font-bold"
+        : app.ats_score >= 60
+        ? "text-yellow-600 font-bold"
+        : "text-red-600 font-bold"
+    }
+  >
+    {" "}
+    {app.ats_score}/100
+  </span>
+</p>
+
+<div className="flex flex-wrap gap-2 mb-3">
+  {app.skills_found?.split(",").map((skill, index) => (
+    <span
+      key={index}
+      className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm"
+    >
+      {skill}
+    </span>
+  ))}
+</div>
               <p className="mb-3">
   <b>Status:</b>{" "}
   <span
@@ -716,8 +1195,7 @@ const fetchStats = async () => {
               <a
                   href={`http://127.0.0.1:8000/applications/download-resume/${app.resume}`}
                   target="_blank"
-                  className="text-blue-600 underline"
->
+className="inline-block mt-3 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition duration-300">
   Download Resume
 </a>
             </div>
@@ -726,36 +1204,166 @@ const fetchStats = async () => {
         </div>
 
       )}
+    <h2 className="text-3xl font-bold mt-10 mb-4">
+  🎤 Scheduled Interviews
+</h2>
 
-      <h2 className="text-2xl font-bold mt-10 mb-4">
-        Admin Applications
-      </h2>
+{interviews.map((interview) => (
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+  <div
+    key={interview.id}
+    className="bg-white p-5 rounded-xl shadow-md mb-4"
+  >
 
-        {allApplications.map((app) => (
+    <h3 className="font-bold text-xl">
+      Interview #{interview.id}
+    </h3>
 
-          <div
-            key={app.application_id}
-            className="bg-white p-6 rounded-2xl shadow-md"
-          >
+    <p>📅 {interview.interview_date}</p>
 
-            <h3 className="text-xl font-bold mb-2">
-              {app.job_title}
-            </h3>
+    <p>⏰ {interview.interview_time}</p>
 
-            <p>
-              <b>Applicant:</b> {app.applicant}
-            </p>
+    <p>📌 {interview.status}</p>
 
-            <p>
-              <b>Email:</b> {app.email}
-            </p>
+    <a
+      href={interview.meeting_link}
+      target="_blank"
+      rel="noreferrer"
+      className="text-blue-600 font-bold"
+    >
+      Join Meeting
+    </a>
 
-            <p>
-              <b>Status:</b> {app.status}
-            </p>
-            <div className="mt-4">
+  </div>
+
+))}
+<div className="bg-red-100 p-4 mb-4">
+  Total Interviews: {interviews.length}
+</div>
+    {isAdmin && (
+  <>
+    <h2 className="text-3xl font-bold mt-10 mb-4 text-gray-800">
+  📋 Recruiter Dashboard
+</h2>
+
+<p className="text-gray-500 mb-6">
+  Manage applications and update candidate status.
+</p>
+
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+      {allApplications.map((app) => (
+
+        <div
+          key={app.application_id}
+          className="bg-white p-6 rounded-2xl shadow-md"
+        >
+
+          <h3 className="text-xl font-bold mb-2">
+            {app.job_title}
+          </h3>
+          {app.recommended && (
+  <div className="mb-3">
+    <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full font-semibold">
+      ⭐ Recommended Candidate
+    </span>
+  </div>
+)}
+
+          <p className="mb-2 text-gray-700">
+  👤 <b>Applicant:</b> {app.applicant}
+</p>
+
+          <p className="mb-2 text-gray-700">
+  📧 <b>Email:</b> {app.email}
+          </p>
+          {app.ats_score >= 80 && (
+  <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm">
+    ⭐ Top Candidate
+  </span>
+)}
+
+          <p className="mb-2">
+  🎯 <b>ATS Score:</b>
+
+  <span
+    className={
+      app.ats_score >= 80
+        ? "text-green-600 font-bold"
+        : app.ats_score >= 60
+        ? "text-yellow-600 font-bold"
+        : "text-red-600 font-bold"
+    }
+  >
+    {" "}
+    {app.ats_score}/100
+  </span>
+</p>
+<div className="mt-3">
+  <p className="font-semibold mb-2">
+    🛠️ Skills:
+  </p>
+
+  <div className="flex flex-wrap gap-2">
+    {app.skills_found &&
+      app.skills_found.split(",").map((skill, index) => (
+        <span
+          key={index}
+          className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-medium"
+        >
+          {skill}
+        </span>
+      ))}
+  </div>
+</div>
+
+
+<div className="mt-3">
+  <p className="font-semibold text-red-600 mb-2">
+    Missing Skills:
+  </p>
+
+  <div className="flex flex-wrap gap-2">
+    {app.missing_skills &&
+app.missing_skills.split(",").map((skill,index)=>(
+    <span
+      key={index}
+      className="bg-red-100 text-red-700 px-3 py-1 rounded-full text-sm"
+    >
+      {skill}
+    </span>
+))}
+  </div>
+</div>
+<div className="mt-3">
+  <p className="font-semibold text-yellow-600 mb-2">
+    Suggestions:
+  </p>
+
+  <ul className="list-disc ml-5 text-gray-700">
+    {app.suggestions &&
+  app.suggestions.split("|").map((item, index) => (
+    <li key={index}>{item}</li>
+))}
+  </ul>
+</div>
+
+         <p className="mb-3">
+  <b>Status:</b>{" "}
+  <span
+    className={
+      app.status === "Accepted"
+        ? "text-green-600 font-bold"
+        : app.status === "Rejected"
+        ? "text-red-600 font-bold"
+        : "text-yellow-600 font-bold"
+    }
+  >
+    {app.status}
+  </span>
+</p>
+
+          <div className="mt-4 flex gap-2">
 
   <button
     onClick={() =>
@@ -764,7 +1372,7 @@ const fetchStats = async () => {
         "Accepted"
       )
     }
-    className="bg-green-600 text-white px-4 py-2 rounded-lg mr-2"
+    className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg"
   >
     Accept
   </button>
@@ -776,20 +1384,31 @@ const fetchStats = async () => {
         "Rejected"
       )
     }
-    className="bg-red-600 text-white px-4 py-2 rounded-lg"
+    className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg"
   >
     Reject
   </button>
 
+  <button
+    onClick={() =>
+      scheduleInterview(app.application_id)
+    }
+    className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg"
+  >
+    Schedule Interview
+  </button>
+
 </div>
+        </div>
 
-          </div>
+      ))}
 
-        ))}
-
-      </div>
+    </div>
+  </>
+)}
 
     </div>
   );
 }
+
 export default App;
