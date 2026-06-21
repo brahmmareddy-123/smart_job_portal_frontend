@@ -1,16 +1,141 @@
-# React + Vite
+# 💼 Smart Job Portal Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A modern React-based Job Portal that connects job seekers and recruiters through job applications, ATS resume analysis, interview scheduling, and application tracking.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 🌟 Features
 
-## React Compiler
+### 👨‍🎓 Job Seeker Module
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+* User Registration & Login
+* Browse Jobs
+* Apply for Jobs
+* Upload Resume
+* ATS Resume Score
+* Skills Match Analysis
+* Track Application Status
+* View Scheduled Interviews
 
-## Expanding the ESLint configuration
+### 🏢 Recruiter Module
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+* Create Jobs
+* Manage Applications
+* Accept / Reject Candidates
+* Schedule Interviews
+* View Candidate ATS Reports
+* Dashboard Analytics
+
+---
+
+## 📸 Key Functionalities
+
+### ATS Resume Analysis
+
+* Resume Parsing
+* ATS Score Generation
+* Missing Skills Detection
+* Resume Suggestions
+
+### Interview Scheduling
+
+* Recruiter Schedules Interview
+* Candidate Receives Notification
+* Meeting Link Management
+
+### Analytics Dashboard
+
+* Total Jobs
+* Total Applications
+* Accepted Candidates
+* Rejected Candidates
+* Pending Applications
+
+---
+
+## 🛠️ Tech Stack
+
+| Technology   | Purpose            |
+| ------------ | ------------------ |
+| React.js     | Frontend Framework |
+| Tailwind CSS | Styling            |
+| Axios        | API Requests       |
+| React Hooks  | State Management   |
+| JWT          | Authentication     |
+
+---
+
+## 📂 Project Structure
+
+frontend/
+
+├── src/
+
+│ ├── assets/
+
+│ ├── components/
+
+│ ├── App.jsx
+
+│
+
+├── public/
+
+├── package.json
+
+---
+
+## ⚙️ Installation
+
+### Clone Repository
+
+git clone https://github.com/brahmmareddy-123/smart_job_portal_frontend.git
+
+cd smart_job_portal_frontend
+
+### Install Dependencies
+
+npm install
+
+### Start Development Server
+
+npm run dev
+
+---
+
+## 🔗 Backend Connection
+
+Update API URL:
+
+```javascript
+const API_URL = "http://localhost:8000";
+```
+
+---
+
+## 📈 Project Highlights
+
+* Full Stack Application
+* ATS Resume Analyzer
+* Interview Scheduling System
+* Recruiter Dashboard
+* Candidate Dashboard
+* Secure JWT Authentication
+* Resume Upload System
+* Analytics Dashboard
+
+---
+
+## 🔮 Future Enhancements
+
+* Company-specific recruiter accounts
+* AI-powered job recommendations
+* Real-time notifications
+* Dark mode support
+* Advanced job filtering
+
+---
+
+## 👨‍💻 Author
+
+**Bandi Brahmma Reddy**
